@@ -1,12 +1,13 @@
 /*
  * racheli-cohen-wigs-api - Cloudflare Worker
- * Backend משותף (בחינם, בלי R2) לאתר הסטטי racheli-cohen-wigs-site.pages.dev:
- * שומר אוספי תוכן (סטוריז/פיד/אני כלה) וקבצי מדיה (תמונות/סרטונים, כ-base64) ב-Workers KV,
+ * Backend משותף לאתר הסטטי racheli-cohen-wigs-site.pages.dev:
+ * שומר אוספי תוכן (סטוריז/פיד/אני כלה/מסעות) ב-Workers KV, וקבצי מדיה (תמונות/סרטונים) ב-R2
+ * (אובייקטים בינאריים, לא base64 - כדי לתמוך בסרטונים גדולים ללא מגבלת 25MB של KV),
  * כך שתוכן שמועלה דרך האדמין גלוי לכל מבקרת באתר - לא רק בדפדפן שהעלתה ממנו.
  * כולל גם לוז פגישות: שעות פעילות (hours) ורשימת פגישות שנקבעו (appointments).
  * כולל גם ספירת צפיות אמיתית (views) לפריטי פיד/"אני כלה" - כל פריט מתחיל מ-10 צפיות בסיס.
  *
- * Binding נדרש: RACHELI_KV (KV namespace)
+ * Bindings נדרשים: RACHELI_KV (KV namespace), RACHELI_MEDIA (R2 bucket - racheli-cohen-wigs-media)
  * Secret נדרש: ADMIN_TOKEN (טוקן הרשאת כתיבה - נשלח מהאדמין בכותרת X-Admin-Token)
  */
 
@@ -75,7 +76,7 @@ function uuid() {
   return crypto.randomUUID();
 }
 
-const VALID_COLLECTIONS = ['topics', 'feed', 'bride_journey'];
+const VALID_COLLECTIONS = ['topics', 'feed', 'bride_journey', 'new_wig_journey', 'renew_wig_journey', 'articles'];
 const VIEWS_BASE = 10; /* כל פריט חדש "מתחיל" מ-10 צפיות, כפי שרחלי ביקשה */
 
 /* ---------- אנליטיקס צפיות עמודים: כמה פעמים נצפה כל עמוד וכמה זמן (שניות) בילו בו בסך הכול ---------- */
@@ -261,24 +262,39 @@ export default {
       return json({ data: pages }, 200, origin);
     }
 
-    /* ---- POST /api/media  (העלאת קובץ חדש) ---- */
+    /* ---- POST /api/media  (העלאת קובץ חדש) ----
+       מאוחסן ב-R2 (env.RACHELI_MEDIA) כקובץ בינארי - לא עוד base64 ב-KV, כדי לתמוך בסרטונים גדולים. */
     if (path === '/api/media' && request.method === 'POST') {
       if (!requireAuth(request)) return json({ error: 'unauthorized' }, 401, origin);
       const contentType = request.headers.get('X-Content-Type') || request.headers.get('Content-Type') || 'application/octet-stream';
       const buf = await request.arrayBuffer();
-      if (buf.byteLength > 20 * 1024 * 1024) return json({ error: 'file too large (max 20MB)' }, 413, origin);
+      if (buf.byteLength > 500 * 1024 * 1024) return json({ error: 'file too large (max 500MB)' }, 413, origin);
       const id = uuid();
-      const b64 = bufferToBase64(buf);
-      await env.RACHELI_KV.put('media:' + id, JSON.stringify({ contentType, data: b64 }));
+      await env.RACHELI_MEDIA.put('media/' + id, buf, { httpMetadata: { contentType } });
       return json({ id, url: url.origin + '/api/media/' + id }, 200, origin);
     }
 
-    /* ---- GET/PUT /api/media/:id  (הגשת קובץ קיים / שמירת קובץ תחת מזהה שנקבע מראש בצד הלקוח) ----
+    /* ---- GET/PUT/DELETE /api/media/:id  (הגשת קובץ קיים / שמירת קובץ תחת מזהה שנקבע מראש בצד הלקוח) ----
        ה-id יכול להיות מזהה שנוצר בשרת (uuid, דרך POST /api/media למעלה) או מזהה שנוצר מראש
        בקוד הלקוח (admin.js), למשל "tipuach-1700000000123" - כדי לתמוך בשני המקרים המזהה כאן
-       מקבל אותיות/ספרות/מקף/קו-תחתון, לא רק תבנית uuid. */
+       מקבל אותיות/ספרות/מקף/קו-תחתון, לא רק תבנית uuid.
+       קבצים ישנים שהועלו לפני המעבר ל-R2 עדיין שמורים ב-KV (מפתח media:<id>) - אם לא נמצא ב-R2
+       עושים נפילה (fallback) ל-KV הישן כדי לא לשבור מדיה קיימת. */
     m = path.match(/^\/api\/media\/([A-Za-z0-9_-]+)$/);
     if (m && request.method === 'GET') {
+      const obj = await env.RACHELI_MEDIA.get('media/' + m[1]);
+      if (obj) {
+        return new Response(obj.body, {
+          status: 200,
+          headers: Object.assign(
+            {
+              'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+              'Cache-Control': 'public, max-age=31536000, immutable',
+            },
+            corsHeaders(origin)
+          ),
+        });
+      }
       const rec = await env.RACHELI_KV.get('media:' + m[1], 'json');
       if (!rec) return new Response('Not found', { status: 404, headers: corsHeaders(origin) });
       const bytes = base64ToBuffer(rec.data);
@@ -294,13 +310,13 @@ export default {
       if (!requireAuth(request)) return json({ error: 'unauthorized' }, 401, origin);
       const contentType = request.headers.get('X-Content-Type') || request.headers.get('Content-Type') || 'application/octet-stream';
       const buf = await request.arrayBuffer();
-      if (buf.byteLength > 20 * 1024 * 1024) return json({ error: 'file too large (max 20MB)' }, 413, origin);
-      const b64 = bufferToBase64(buf);
-      await env.RACHELI_KV.put('media:' + m[1], JSON.stringify({ contentType, data: b64 }));
+      if (buf.byteLength > 500 * 1024 * 1024) return json({ error: 'file too large (max 500MB)' }, 413, origin);
+      await env.RACHELI_MEDIA.put('media/' + m[1], buf, { httpMetadata: { contentType } });
       return json({ id: m[1], url: url.origin + '/api/media/' + m[1] }, 200, origin);
     }
     if (m && request.method === 'DELETE') {
       if (!requireAuth(request)) return json({ error: 'unauthorized' }, 401, origin);
+      await env.RACHELI_MEDIA.delete('media/' + m[1]);
       await env.RACHELI_KV.delete('media:' + m[1]);
       return json({ ok: true }, 200, origin);
     }
