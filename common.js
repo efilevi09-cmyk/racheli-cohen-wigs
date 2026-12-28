@@ -1267,12 +1267,14 @@
 
   /* הופך רשימה "שטוחה" של פריטים (לא מקוננת כמו topic.slides) שמכילה mediaId מקומי ל-object URL בר-תצוגה -
      משמש גם לפיד וגם לקרוסלת "אני כלה" כשהן נטענות מהאחסון המקומי (IndexedDB) של האתר הסטטי */
-  async function hydrateMediaList(list) {
+  /* משתמשים בכתובת ה-API ישירות כ-src (לא מורידים ולא הופכים ל-blob) - כך הדפדפן סורם (streaming)
+     את הסרטון/תמונה ישירות מה-Worker, במקום לחכות להורדה מלאה של כל פריט ברשימה אחד-אחד לפני
+     שהתוכן האמיתי מחליף את ברירת המחדל. קריטי במיוחד כשיש הרבה סרטונים (קרוסלות "אני כלה" וכו'). */
+  function hydrateMediaList(list) {
     const clone = JSON.parse(JSON.stringify(list));
     for (const item of clone) {
       if (item.mediaId) {
-        const blob = await RCStore.getMedia(item.mediaId);
-        if (blob) item.src = URL.createObjectURL(blob);
+        item.src = RC_API_BASE + '/api/media/' + encodeURIComponent(item.mediaId);
       }
     }
     return clone;
