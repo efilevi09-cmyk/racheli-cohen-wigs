@@ -1216,13 +1216,12 @@
     return '';
   }
 
-  async function hydrateMediaUrls(topics) {
+  function hydrateMediaUrls(topics) {
     const clone = JSON.parse(JSON.stringify(topics));
     for (const topic of clone) {
       for (const slide of topic.slides) {
         if (slide.mediaId) {
-          const blob = await RCStore.getMedia(slide.mediaId);
-          if (blob) slide.src = URL.createObjectURL(blob);
+          slide.src = RC_API_BASE + '/api/media/' + encodeURIComponent(slide.mediaId);
         }
       }
     }
@@ -1332,13 +1331,11 @@
     }
     try {
       const stored = await RCStore.getContent('bride_journey');
-      console.log('[RC_DEBUG] bride_journey stored:', stored);
       if (stored && Array.isArray(stored) && stored.length) {
         BRIDE_JOURNEY = await hydrateMediaList(stored);
-        console.log('[RC_DEBUG] bride_journey hydrated:', BRIDE_JOURNEY);
         return;
       }
-    } catch (e) { console.error('[RC_DEBUG] bride_journey load error:', e); }
+    } catch (e) {}
     BRIDE_JOURNEY = DEFAULT_BRIDE_JOURNEY;
   }
 
@@ -1403,12 +1400,11 @@
   }
 
   let articlesUnsub = null;
-  async function hydrateArticleMedia(list) {
+  function hydrateArticleMedia(list) {
     const clone = JSON.parse(JSON.stringify(list));
     for (const item of clone) {
       if (item.mediaId) {
-        const blob = await RCStore.getMedia(item.mediaId);
-        if (blob) item.img = URL.createObjectURL(blob);
+        item.img = RC_API_BASE + '/api/media/' + encodeURIComponent(item.mediaId);
       }
     }
     return clone;
