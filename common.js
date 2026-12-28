@@ -1332,11 +1332,13 @@
     }
     try {
       const stored = await RCStore.getContent('bride_journey');
+      console.log('[RC_DEBUG] bride_journey stored:', stored);
       if (stored && Array.isArray(stored) && stored.length) {
         BRIDE_JOURNEY = await hydrateMediaList(stored);
+        console.log('[RC_DEBUG] bride_journey hydrated:', BRIDE_JOURNEY);
         return;
       }
-    } catch (e) {}
+    } catch (e) { console.error('[RC_DEBUG] bride_journey load error:', e); }
     BRIDE_JOURNEY = DEFAULT_BRIDE_JOURNEY;
   }
 
