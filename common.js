@@ -1548,7 +1548,7 @@
       const article = document.createElement('article');
       article.className = 'feed-card';
       const media = post.type === 'video'
-        ? `<video src="${escapeAttrC(mediaItemSrc(post))}" muted playsinline loop autoplay></video><span class="feed-video-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>וידאו</span>${videoToggleBtnHTML()}`
+        ? `<video src="${escapeAttrC(mediaItemSrc(post))}" muted playsinline loop preload="metadata"></video><span class="feed-video-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>וידאו</span>${videoToggleBtnHTML()}`
         : `<img src="${escapeAttrC(mediaItemSrc(post))}" alt="${escapeAttrC(post.caption || '')}">`;
       article.dataset.viewId = post.id;
       article.innerHTML = `
@@ -1636,12 +1636,18 @@
     if (!wrap) return;
     wrap.innerHTML = '';
     let activeSet = false;
-    list.forEach((slide) => {
+    /* אינדקס הכרטיס הפעיל בפועל (מראש - גם בלי שום slide.active, הכרטיס הראשון יהפוך לפעיל בהמשך
+       הפונקציה) - כדי שרק הווידאו הזה ייטען וינוגן אוטומטית; שאר הכרטיסים (רוב הקרוסלה, מוצגים
+       מוקטנים/מטושטשים בצד) מקבלים preload="metadata" בלבד - מסגרת ראשונה סטטית, בלי זרימת וידאו
+       מלאה - כדי לא להעמיס על הטעינה כשיש הרבה כרטיסים ביחד */
+    const effectiveActiveIndex = Math.max(0, list.findIndex((s) => s.active));
+    list.forEach((slide, idx) => {
       const card = document.createElement('div');
       card.className = 'story-card' + (slide.active ? ' active' : '');
       if (slide.active) activeSet = true;
+      const isActiveVideo = idx === effectiveActiveIndex;
       const media = slide.type === 'video'
-        ? `<video src="${escapeAttrC(mediaItemSrc(slide))}" muted playsinline loop autoplay></video>${videoToggleBtnHTML()}`
+        ? `<video src="${escapeAttrC(mediaItemSrc(slide))}" muted playsinline loop preload="${isActiveVideo ? 'auto' : 'metadata'}" ${isActiveVideo ? 'autoplay' : ''}></video>${videoToggleBtnHTML()}`
         : `<img src="${escapeAttrC(mediaItemSrc(slide))}" alt="">`;
       if (slide.showStats) {
         card.dataset.viewId = slide.id;
