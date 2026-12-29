@@ -940,6 +940,8 @@
         });
       } catch (e) {}
     }
+    /* כתובת ישירה וקבועה לקובץ מדיה לפי מזהה - לשימוש כ-src/img ישיר (בלי להוריד blob שלם קודם) */
+    function mediaUrl(id) { return RC_API_BASE + '/api/media/' + encodeURIComponent(id); }
     /* פונקציות גנריות לאחסון כל סוג תוכן (לא רק סטוריז) באותו ה-Worker, לפי מפתח -
        בשימוש עבור הפיד ("feed") וקרוסלת "אני כלה" ("bride_journey") */
     async function getContent(key) { return apiGetCollection(key); }
@@ -1055,7 +1057,7 @@
     }
 
     return {
-      getTopics, setTopics, putMedia, getMedia, deleteMedia, getContent, setContent,
+      getTopics, setTopics, putMedia, getMedia, deleteMedia, mediaUrl, getContent, setContent,
       getHours, setHours, getTakenSlots, bookAppointment, listAppointments, cancelAppointment,
       getViews, incrementView, sendPageview, getAnalytics,
       computeDaySlots, timeToMinutes,

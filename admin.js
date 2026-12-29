@@ -10,12 +10,8 @@
 
   function trackUrl(url) { objectUrls.push(url); return url; }
 
-  async function slideSrc(slide) {
-    if (slide.mediaId) {
-      const blob = await window.RacheliStore.getMedia(slide.mediaId);
-      if (blob) return trackUrl(URL.createObjectURL(blob));
-      return '';
-    }
+  function slideSrc(slide) {
+    if (slide.mediaId) return window.RacheliStore.mediaUrl(slide.mediaId);
     return slide.src || '';
   }
 
@@ -203,12 +199,8 @@
   /* ==========================================================================
      ניהול "שטוח" (לא מקונן תחת טופיק) - משותף לפיד ולקרוסלת "אני כלה"
      ========================================================================== */
-  async function itemSrc(item) {
-    if (item.mediaId) {
-      const blob = await window.RacheliStore.getMedia(item.mediaId);
-      if (blob) return trackUrl(URL.createObjectURL(blob));
-      return '';
-    }
+  function itemSrc(item) {
+    if (item.mediaId) return window.RacheliStore.mediaUrl(item.mediaId);
     return item.src || '';
   }
 
@@ -410,11 +402,8 @@
   async function persistArticles() { return persistFlat('articles', articles); }
   const persistArticlesDebounced = debounce(persistArticles, 500);
 
-  async function articleImgSrc(item) {
-    if (item.mediaId) {
-      const blob = await window.RacheliStore.getMedia(item.mediaId);
-      if (blob) return trackUrl(URL.createObjectURL(blob));
-    }
+  function articleImgSrc(item) {
+    if (item.mediaId) return window.RacheliStore.mediaUrl(item.mediaId);
     return item.img || '';
   }
 
