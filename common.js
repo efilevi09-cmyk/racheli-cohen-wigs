@@ -263,6 +263,11 @@
       const opener = e.target.closest('[data-open-modal]');
       if (opener) {
         e.preventDefault();
+        /* אם הכפתור (למשל "קביעת פגישה") יושב בתוך כרטיס עם וידאו - עוצרים את הסרטון של אותו כרטיס
+           ספציפית לפני פתיחת המודל, כדי שלא ימשיך לנגן ברקע מתחת למודל */
+        const mediaCard = opener.closest('.feed-card, .story-card');
+        const cardVideo = mediaCard && mediaCard.querySelector('video');
+        if (cardVideo && !cardVideo.paused) cardVideo.pause();
         openModal(opener.dataset.openModal, { contextLabel: opener.dataset.contextLabel });
       }
       if (e.target.matches('[data-close-modal]') || e.target.classList.contains('modal-overlay')) {
@@ -2590,6 +2595,15 @@
       }
     });
   }
+
+  /* עוצרים כל סרטון שמתנגן כשעוזבים את העמוד (עוברים לטאב אחר, ממזערים את הדפדפן, או עוזבים
+     לעמוד אחר באתר) - כדי שסרטון לא ימשיך "לנגן" (ובעיקר - להישמע, אם הוא לא מושתק) ברקע בלי
+     שרואים אותו. visibilitychange נדלק גם ממש לפני ניווט לעמוד אחר, כך שזה מכסה את שני המקרים */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      document.querySelectorAll('video').forEach(function (v) { if (!v.paused) v.pause(); });
+    }
+  });
 
   document.addEventListener('DOMContentLoaded', async function () {
     /* מופעל ראשון ולפני כל await - כדי שהמעקב אחרי זמן שהייה יירשם מיד, גם אם המבקר עוזב

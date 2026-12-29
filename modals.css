@@ -170,11 +170,11 @@
   text-align: center; font-size: 16px; margin-top: 18px; max-width: 320px; margin-inline: auto; min-height: 48px;
 }
 .story-stats {
-  position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 6px;
-  color: var(--white); font-size: 11px;
+  position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 12px;
+  color: var(--white); font-size: 22px;
 }
 .story-stats .story-stat {
-  display: flex; align-items: center; gap: 5px;
+  display: flex; align-items: center; gap: 10px;
   background: none; border: none; padding: 0; margin: 0;
   font-family: inherit; font-size: inherit; color: inherit;
   cursor: pointer; transition: transform .15s ease;
@@ -182,7 +182,7 @@
 .story-stats span.story-stat { cursor: default; }
 .story-stats button.story-stat:hover { transform: scale(1.06); }
 .story-stats button.story-stat:active { transform: scale(.94); }
-.story-stats svg { width: 13px; height: 13px; }
+.story-stats svg { width: 26px; height: 26px; }
 .story-like.liked svg { fill: #ff4d6d; stroke: #ff4d6d; }
 .story-like.liked { color: #ff8fa3; }
 .story-play {
