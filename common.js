@@ -1503,6 +1503,41 @@
   }
   const HEART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.4-9.5-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.5 5c-2.5 4.6-9.5 9-9.5 9Z"/></svg>';
   const CALENDAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16"/></svg>';
+  const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  const PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+  /* תגית כפתור הפעלה/הפסקה אחידה לכל וידאו באתר (פיד + קרוסלות "סטורי") - מוכנס מיד אחרי תגית ה-
+     video בתבנית ה-HTML של כל כרטיס; initVideoToggleButtons למטה מאתר אותו ומחבר את ההתנהגות בפועל */
+  function videoToggleBtnHTML() {
+    return `<button type="button" class="video-toggle-btn" data-video-toggle aria-label="הפעלה/הפסקה">${PAUSE_SVG}</button>`;
+  }
+  /* מחבר לכל כפתור הפעלה/הפסקה שטרם חובר (root אופציונלי - בד"כ מכולת הכרטיסים שעתה נבנתה) את
+     הווידאו שלו (אותו <video> היחיד בתוך כרטיס האב של הכפתור), מעדכן את האייקון בכל שינוי מצב
+     (כולל כשמצב ההשתקה/ההשהיה משתנה ממקור אחר - למשל observer של גלילה בפיד, או מעבר קרוסלה) */
+  function initVideoToggleButtons(root) {
+    (root || document).querySelectorAll('[data-video-toggle]').forEach((btn) => {
+      if (btn.dataset.rcToggleBound === '1') return;
+      btn.dataset.rcToggleBound = '1';
+      const video = btn.parentElement && btn.parentElement.querySelector('video');
+      if (!video) return;
+      const setIcon = () => { btn.innerHTML = video.paused ? PLAY_SVG : PAUSE_SVG; };
+      setIcon();
+      video.addEventListener('play', setIcon);
+      video.addEventListener('pause', setIcon);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (video.paused) {
+          video.muted = false;
+          const p = video.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => { video.muted = true; video.play().catch(() => {}); });
+          }
+        } else {
+          video.pause();
+        }
+      });
+    });
+  }
 
   /* בונה את רשימת כרטיסי הפיד (דף "פיד") מתוך FEED_POSTS - מריץ מחדש בכל טעינת תוכן (מקומית/ענן) */
   function renderFeedList() {
@@ -1513,7 +1548,7 @@
       const article = document.createElement('article');
       article.className = 'feed-card';
       const media = post.type === 'video'
-        ? `<video src="${escapeAttrC(mediaItemSrc(post))}" muted playsinline loop autoplay></video><span class="feed-video-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>וידאו</span>`
+        ? `<video src="${escapeAttrC(mediaItemSrc(post))}" muted playsinline loop autoplay></video><span class="feed-video-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>וידאו</span>${videoToggleBtnHTML()}`
         : `<img src="${escapeAttrC(mediaItemSrc(post))}" alt="${escapeAttrC(post.caption || '')}">`;
       article.dataset.viewId = post.id;
       article.innerHTML = `
@@ -1529,6 +1564,7 @@
     });
     if (window.RacheliCommon && window.RacheliCommon.initMiscLikeButtons) window.RacheliCommon.initMiscLikeButtons();
     initFeedVideoAutoSound();
+    initVideoToggleButtons(wrap);
     refreshViewCounts(wrap);
   }
 
@@ -1605,7 +1641,7 @@
       card.className = 'story-card' + (slide.active ? ' active' : '');
       if (slide.active) activeSet = true;
       const media = slide.type === 'video'
-        ? `<video src="${escapeAttrC(mediaItemSrc(slide))}" muted playsinline loop autoplay></video>`
+        ? `<video src="${escapeAttrC(mediaItemSrc(slide))}" muted playsinline loop autoplay></video>${videoToggleBtnHTML()}`
         : `<img src="${escapeAttrC(mediaItemSrc(slide))}" alt="">`;
       if (slide.showStats) {
         card.dataset.viewId = slide.id;
@@ -1625,6 +1661,7 @@
     if (!activeSet && wrap.firstElementChild) wrap.firstElementChild.classList.add('active');
     if (window.RacheliCommon && window.RacheliCommon.initMiscLikeButtons) window.RacheliCommon.initMiscLikeButtons();
     if (window.RCJourney && window.RCJourney.init) window.RCJourney.init();
+    initVideoToggleButtons(wrap);
     refreshViewCounts(wrap);
   }
   function renderBrideJourney() { renderJourneyCards(BRIDE_JOURNEY, 'story-cards-bride'); }

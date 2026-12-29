@@ -42,6 +42,20 @@
 }
 .feed-card .feed-video-badge svg { width: 13px; height: 13px; }
 
+/* כפתור הפעלה/הפסקה על כל וידאו בפיד - פינה ימנית תחתונה, פנויה מתגית הוידאו (שמאל-עליון)
+   ומעמודת הסטטיסטיקות (שמאל-תחתון) */
+.feed-card .video-toggle-btn {
+  position: absolute; right: 16px; bottom: 16px;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(0, 0, 0, .55); backdrop-filter: blur(4px);
+  border: none; color: var(--white); cursor: pointer;
+  display: grid; place-items: center;
+  transition: transform .15s ease, background .15s ease;
+}
+.feed-card .video-toggle-btn svg { width: 15px; height: 15px; }
+.feed-card .video-toggle-btn:hover { background: rgba(0, 0, 0, .72); }
+.feed-card .video-toggle-btn:active { transform: scale(.92); }
+
 .feed-stats {
   position: absolute; left: 16px; bottom: 100px;
   display: flex; flex-direction: column; gap: 16px; align-items: center;
